@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Virtual Mouse</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0b0f1a;
+    --surface:   #111827;
+    --border:    rgba(255,255,255,0.07);
+    --green:     #22c55e;
+    --green-glow:#16a34a;
+    --red:       #ef4444;
+    --red-glow:  #b91c1c;
+    --gray:      #6b7280;
+    --gray-dark: #374151;
+    --text:      #f1f5f9;
+    --muted:     #94a3b8;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'DM Sans', sans-serif;
+    overflow: hidden;
+  }
+
+  /* ── Ambient background blobs ── */
+  .blob {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    opacity: 0.12;
+    pointer-events: none;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .blob-1 { width: 500px; height: 500px; background: #22c55e; top: -120px; left: -120px; animation-duration: 14s; }
+  .blob-2 { width: 400px; height: 400px; background: #3b82f6; bottom: -100px; right: -80px; animation-duration: 10s; animation-delay: -5s; }
+  .blob-3 { width: 300px; height: 300px; background: #ef4444; top: 40%; right: 15%; opacity: 0.07; animation-duration: 18s; animation-delay: -3s; }
+
+  @keyframes drift {
+    from { transform: translate(0, 0) scale(1); }
+    to   { transform: translate(30px, 20px) scale(1.06); }
+  }
+
+  /* ── Noise grain overlay ── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Card ── */
+  .card {
+    position: relative;
+    z-index: 10;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 32px;
+    padding: 56px 52px 52px;
+    width: 420px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.04) inset,
+      0 40px 80px rgba(0,0,0,0.6),
+      0 8px 24px rgba(0,0,0,0.4);
+    animation: rise 0.8s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(28px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0)   scale(1); }
+  }
+
+  /* ── Icon badge ── */
+  .icon-badge {
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #1e2d3d 0%, #0f1e2e 100%);
+    border: 1px solid rgba(34,197,94,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 28px;
+    box-shadow: 0 0 32px rgba(34,197,94,0.12), 0 4px 16px rgba(0,0,0,0.4);
+    animation: rise 0.8s 0.1s cubic-bezier(0.22,1,0.36,1) both;
+    position: relative;
+    overflow: hidden;
+  }
+  .icon-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(34,197,94,0.1), transparent);
+    border-radius: inherit;
+  }
+  .icon-badge svg {
+    width: 36px;
+    height: 36px;
+    color: var(--green);
+    filter: drop-shadow(0 0 8px rgba(34,197,94,0.5));
+  }
+
+  /* ── Title ── */
+  .title {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+    text-align: center;
+    line-height: 1.1;
+    animation: rise 0.8s 0.15s cubic-bezier(0.22,1,0.36,1) both;
+  }
+  .title span {
+    background: linear-gradient(90deg, #22c55e, #86efac);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 8px;
+    letter-spacing: 0.3px;
+    animation: rise 0.8s 0.2s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  /* ── Divider ── */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: var(--border);
+    margin: 36px 0 32px;
+    animation: rise 0.8s 0.25s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  /* ── Status pill ── */
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 16px;
+    margin-bottom: 32px;
+    animation: rise 0.8s 0.28s cubic-bezier(0.22,1,0.36,1) both;
+  }
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--gray);
+    transition: background 0.4s, box-shadow 0.4s;
+  }
+  .status-dot.active {
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.5; }
+  }
+  .status-text {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: color 0.3s;
+  }
+
+  /* ── Buttons ── */
+  .btn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 17px 28px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1),
+                box-shadow 0.25s ease,
+                background 0.2s ease,
+                border-color 0.2s ease;
+    animation: rise 0.8s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.08) 0%, transparent 60%);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn:hover::before { opacity: 1; }
+
+  .btn:active { transform: scale(0.97) !important; }
+
+  .btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    transition: transform 0.2s ease;
+  }
+  .btn:hover svg { transform: scale(1.15); }
+
+  /* Start */
+  .btn-start {
+    background: linear-gradient(135deg, #16a34a, #22c55e);
+    color: #fff;
+    border-color: rgba(34,197,94,0.4);
+    box-shadow: 0 4px 24px rgba(34,197,94,0.25), 0 1px 0 rgba(255,255,255,0.1) inset;
+    animation-delay: 0.3s;
+  }
+  .btn-start:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 8px 36px rgba(34,197,94,0.4), 0 1px 0 rgba(255,255,255,0.15) inset;
+    background: linear-gradient(135deg, #15803d, #22c55e);
+  }
+
+  /* Stop */
+  .btn-stop {
+    background: linear-gradient(135deg, #b91c1c, #ef4444);
+    color: #fff;
+    border-color: rgba(239,68,68,0.4);
+    box-shadow: 0 4px 24px rgba(239,68,68,0.2), 0 1px 0 rgba(255,255,255,0.1) inset;
+    animation-delay: 0.38s;
+  }
+  .btn-stop:hover {
+    transform: translateY(-3px) scale(1.01);
+    box-shadow: 0 8px 36px rgba(239,68,68,0.35), 0 1px 0 rgba(255,255,255,0.15) inset;
+    background: linear-gradient(135deg, #991b1b, #ef4444);
+  }
+
+  /* Exit */
+  .btn-exit {
+    background: rgba(255,255,255,0.05);
+    color: var(--muted);
+    border-color: var(--border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    animation-delay: 0.46s;
+  }
+  .btn-exit:hover {
+    transform: translateY(-3px) scale(1.01);
+    background: rgba(255,255,255,0.09);
+    color: var(--text);
+    border-color: rgba(255,255,255,0.15);
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+  }
+
+  /* ── Footer ── */
+  .footer {
+    margin-top: 32px;
+    font-size: 11.5px;
+    color: rgba(148,163,184,0.45);
+    letter-spacing: 0.4px;
+    animation: rise 0.8s 0.55s cubic-bezier(0.22,1,0.36,1) both;
+  }
+</style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<div class="card">
+
+  <div class="icon-badge">
+    <!-- Hand / cursor icon -->
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 11V6a2 2 0 0 0-4 0v5"/>
+      <path d="M14 10V4a2 2 0 0 0-4 0v6"/>
+      <path d="M10 10.5V6a2 2 0 0 0-4 0v8"/>
+      <path d="M6 14a4 4 0 0 0 4 4h4a4 4 0 0 0 4-4v-2.5"/>
+    </svg>
+  </div>
+
+  <div class="title">AI Virtual<br/><span>Mouse</span></div>
+  <div class="subtitle">Gesture-powered cursor control</div>
+
+  <div class="divider"></div>
+
+  <div class="status-pill" id="statusPill">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="status-text" id="statusText">Idle</span>
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-start" onclick="handleStart()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9L5 21V3z"/></svg>
+      Start
+    </button>
+    <button class="btn btn-stop" onclick="handleStop()">
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+      Stop
+    </button>
+    <button class="btn btn-exit" onclick="handleExit()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      Exit
+    </button>
+  </div>
+
+  <div class="footer">Final Year Engineering Project &mdash; 2025</div>
+</div>
+
+<script>
+  const dot  = document.getElementById('statusDot');
+  const text = document.getElementById('statusText');
+
+  function setStatus(label, active) {
+    text.textContent = label;
+    dot.classList.toggle('active', active);
+  }
+
+  function handleStart() {
+    window.pywebview.api.start_camera();
+    setStatus('Running', true);
+  }
+
+  function handleStop() {
+    window.pywebview.api.stop_camera();
+    setStatus('Stopped', false);
+  }
+
+  function handleExit() {
+    setStatus('Exiting…', false);
+    window.pywebview.api.exit_app();
+  }
+</script>
+</body>
+</html>
