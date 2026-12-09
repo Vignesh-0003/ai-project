@@ -8,6 +8,8 @@ The application detects hand landmarks from a live webcam feed and interprets sp
 
 A desktop control window built with PyWebView provides Start, Stop and Exit controls.
 
+# Youtube: https://youtu.be/25jiqJc_jMQ?si=XwzanfrToqgYVphY
+
 ## Features
 
 - **Real-time hand tracking:** Detects and tracks one hand using MediaPipe Hands.
